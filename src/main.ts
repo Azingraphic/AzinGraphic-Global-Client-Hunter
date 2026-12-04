@@ -58,7 +58,7 @@ function render(){
     <div class="form-actions"><button type="submit">${editingId?'ذخیره تغییرات':'+ ذخیره سرنخ'}</button><button type="button" id="cancel-edit" class="secondary" ${editingId?'':'hidden'}>لغو ویرایش</button></div>
    </form>
   </section>
-  <section class="panel"><div class="section-head"><div><p class="eyebrow">SAVED LEADS</p><h2>مدیریت سرنخ‌ها</h2></div><button id="export" class="secondary">خروجی CSV</button></div>
+  <section class="panel"><div class="section-head"><div><p class="eyebrow">SAVED LEADS</p><h2>مدیریت سرنخ‌ها</h2></div><div class="backup-actions"><button id="export" class="secondary">خروجی CSV</button><button id="backup-export" class="secondary">پشتیبان JSON</button><button id="backup-import" class="secondary">بازیابی پشتیبان</button><input id="backup-file" type="file" accept="application/json,.json" hidden/></div></div>
    <input id="filter" class="filter" placeholder="جستجو در نام، شرکت، کشور، ایمیل، یادداشت..."/>
    <div class="filter-row"><select id="status-filter"><option value="">همه وضعیت‌ها</option>${statuses.map(s=>'<option>'+s+'</option>').join('')}</select><select id="sort"><option value="new">جدیدترین</option><option value="follow">نزدیک‌ترین پیگیری</option><option value="name">نام</option></select></div>
    <div id="list"></div>
@@ -73,6 +73,9 @@ function render(){
  };
  document.querySelector<HTMLButtonElement>('#cancel-edit')!.onclick=()=>{editingId=null;render()};
  document.querySelector<HTMLButtonElement>('#export')!.onclick=exportCsv;
+ document.querySelector<HTMLButtonElement>('#backup-export')!.onclick=exportBackup;
+ document.querySelector<HTMLButtonElement>('#backup-import')!.onclick=()=>document.querySelector<HTMLInputElement>('#backup-file')!.click();
+ document.querySelector<HTMLInputElement>('#backup-file')!.onchange=importBackup;
  document.querySelector<HTMLInputElement>('#filter')!.oninput=drawList;
  document.querySelector<HTMLSelectElement>('#status-filter')!.onchange=drawList;
  document.querySelector<HTMLSelectElement>('#sort')!.onchange=drawList;
@@ -138,6 +141,28 @@ function drawList(){
  host.querySelectorAll<HTMLButtonElement>('[data-edit]').forEach(b=>b.onclick=()=>{editingId=b.dataset.edit||null;render();document.querySelector('#lead-form')?.scrollIntoView({behavior:'smooth',block:'start'})});
  host.querySelectorAll<HTMLButtonElement>('[data-status]').forEach(b=>b.onclick=()=>{const x=leads.find(y=>y.id===b.dataset.status);if(!x)return;x.status=statuses[(statuses.indexOf(x.status)+1)%statuses.length];persist()});
 }
+
+function exportBackup(){
+ const payload={format:'azin-client-hunter-backup',version:1,exportedAt:new Date().toISOString(),leads};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='azin-client-hunter-backup.json';a.click();URL.revokeObjectURL(a.href);
+}
+async function importBackup(e:Event){
+ const input=e.target as HTMLInputElement;const file=input.files?.[0];if(!file)return;
+ try{
+  const raw=JSON.parse(await file.text()) as {format?:string;leads?:unknown};
+  if(raw.format!=='azin-client-hunter-backup'||!Array.isArray(raw.leads))throw new Error('ساختار فایل پشتیبان معتبر نیست.');
+  const valid=(raw.leads as unknown[]).filter((v):v is Lead=>!!v&&typeof v==='object'&&typeof (v as Lead).id==='string'&&typeof (v as Lead).name==='string'&&typeof (v as Lead).source==='string'&&statuses.includes((v as Lead).status));
+  if(!valid.length)throw new Error('هیچ سرنخ معتبر و قابل بازیابی در فایل پیدا نشد.');
+  if(!confirm(valid.length+' سرنخ معتبر پیدا شد. موارد جدید اضافه و موارد دارای شناسه یا منبع تکراری رد شوند؟'))return;
+  const keys=new Set(leads.flatMap(x=>[x.id,x.source].filter(Boolean)));
+  let added=0;
+  for(const item of valid){if(keys.has(item.id)||(item.source&&keys.has(item.source)))continue;leads.push({...item,category:item.category||'نامشخص',platform:item.platform||'نامشخص',addedAt:item.addedAt||new Date().toISOString().slice(0,10)});keys.add(item.id);if(item.source)keys.add(item.source);added++}
+  localStorage.setItem(KEY,JSON.stringify(leads));alert(added+' سرنخ بازیابی شد. موارد تکراری نادیده گرفته شدند.');render();
+ }catch(err){alert('بازیابی انجام نشد: '+(err instanceof Error?err.message:'فایل نامعتبر است'))}
+ finally{input.value=''}
+}
+
 function exportCsv(){
  const cols:(keyof Lead)[]=['name','company','country','email','source','category','platform','status','followUp','notes','addedAt'];
  const labels=['Name','Company','Country','Public email','Source URL','Category','Platform','Status','Follow-up','Notes','Date added'];
