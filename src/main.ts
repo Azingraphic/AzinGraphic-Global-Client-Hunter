@@ -17,14 +17,15 @@ function normalizeSource(v:string){
  const raw=v.trim();if(!raw)return '';
  try{
   const u=new URL(raw);u.hash='';u.search='';
-  const host=u.hostname.toLowerCase().replace(/^www\\./,'');
+  const host=u.hostname.toLowerCase().startsWith('www.')?u.hostname.slice(4).toLowerCase():u.hostname.toLowerCase();
   if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){
    const parts=u.pathname.split('/').filter(Boolean);
-   const id=host==='youtu.be'?parts[0]:(parts[0]==='channel'?parts[1]:parts[0]==='@'?parts[1]:parts[0]);
+   const id=host==='youtu.be'?parts[0]:(parts[0]==='channel'?parts[1]:(parts[0]?.startsWith('@')?parts[0]:parts[0]));
    if(id)return 'youtube:'+id.toLowerCase();
   }
-  return host+u.pathname.replace(/\\/$/,'').toLowerCase();
- }catch{return raw.toLowerCase().replace(/\\/$/,'')}
+  const path=u.pathname.endsWith('/')?u.pathname.slice(0,-1):u.pathname;
+  return host+path.toLowerCase();
+ }catch{return raw.toLowerCase()}
 }
 const isDuplicate=(candidate:Lead)=>leads.some(x=>x.id===candidate.id||(candidate.source&&normalizeSource(x.source)===normalizeSource(candidate.source)));
 function persist(){localStorage.setItem(KEY,JSON.stringify(leads));render()}
