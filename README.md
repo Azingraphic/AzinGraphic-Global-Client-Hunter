@@ -27,3 +27,19 @@ Lead records remain in local browser storage on the device. This version does no
 
 ## Ownership and rights
 Copyright © AzinGraphic.com. All material and moral rights, including all intellectual property rights in this application, its source code, design, branding, and related materials, are reserved exclusively to AzinGraphic.com. No license to copy, modify, redistribute, or commercially exploit this application is granted without prior written permission from AzinGraphic.com.
+
+
+## YouTube channel discovery (v0.4)
+The app now includes an optional official YouTube Data API v3 search:
+1. Create a Google Cloud project and enable YouTube Data API v3.
+2. Create an API key and restrict it to YouTube Data API v3; add appropriate application restrictions where possible.
+3. Enter the key in the app on a trusted device.
+4. Search by topic and optionally choose a region.
+5. Review channel title, country (when provided), description, video count, public view count and subscriber count (when visible).
+6. Import selected channels into the lead list.
+
+The app does not extract private contact information or infer email addresses. YouTube's public Data API does not provide a general contact email field for arbitrary channels. Search usage is subject to Google's quota limits and terms. API keys are stored in this device's browser local storage; do not enter a key on a shared device. For a public production release, move API calls behind a secured backend and never embed unrestricted secrets in the app.
+
+Official documentation:
+- https://developers.google.com/youtube/data/getting-started
+- https://developers.google.com/youtube/data/determine_quota_cost
