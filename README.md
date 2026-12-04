@@ -2,7 +2,7 @@
 
 Mobile-first lead discovery and follow-up workspace for video-editing and graphic-design client prospects.
 
-## Version 0.5
+## Version 0.6
 - Persian, responsive mobile interface
 - Public web/YouTube search shortcuts with reusable search phrases
 - Lead records with company, country, public contact email, source URL, category, platform, status, follow-up date and notes
@@ -47,3 +47,7 @@ Official documentation:
 
 ## Prospect fit score (v0.5)
 YouTube results receive a transparent 0–100 prioritization score based only on public channel text and visible channel statistics. It rewards broad relevance signals (business/education/podcast topics, recurring-content language, video-production terms), public audience size bands, and video-library size. The score is a sorting aid only: it does not establish that a channel needs an editor, intends to hire, or is likely to become a customer. Always review the channel and verify its public business contact route before outreach.
+
+
+## Local backup and restore (v0.6)
+Use **پشتیبان JSON** to download a full backup of saved leads. Keep this file somewhere safe. Use **بازیابی پشتیبان** to merge valid records from a backup into the current device; records with duplicate IDs or source URLs are skipped. CSV remains available for spreadsheet use. Lead data is stored locally in the browser and is not automatically synchronized, so make backups regularly, especially before clearing browser data or reinstalling the app.
