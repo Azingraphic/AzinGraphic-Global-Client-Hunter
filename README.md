@@ -1,26 +1,29 @@
 # AzinGraphic Global Client Hunter
 
-A mobile-first lead-management foundation for discovering and tracking potential video-editing and graphic-design clients worldwide.
+Mobile-first lead discovery and follow-up workspace for video-editing and graphic-design client prospects.
 
-## Current features
-- Persian, responsive mobile-first interface
-- Local lead records, notes, status and follow-up date
-- Search shortcuts for YouTube and the web
-- Safe external source links
-- CSV export (Excel-compatible UTF-8)
-- Android debug APK build through GitHub Actions
+## Version 0.3
+- Persian, responsive mobile interface
+- Public web/YouTube search shortcuts with reusable search phrases
+- Lead records with company, country, public contact email, source URL, category, platform, status, follow-up date and notes
+- Edit, delete, status cycling, search, filters and sorting
+- Follow-up due counter
+- UTF-8 CSV export compatible with spreadsheet software
+- Local-first storage in the browser
+- Android debug APK workflow using GitHub Actions
 
-## Run locally
+## Build
 ```bash
 npm install
-npm run dev
+npm run build
 ```
+Pushes to main trigger an Android debug APK workflow. Download the APK from the successful GitHub Actions run artifact.
 
-## Android build
-Every push to the main branch triggers an Android debug APK build. The APK is available from the successful workflow run under Artifacts.
+## Discovery limitation
+This version opens public search results and lets the user review and save suitable prospects. It does not scrape websites or automatically harvest email addresses. Automated discovery/enrichment needs approved data sources and, where required, API credentials. Never enter private or non-public contact information.
 
-## Data and privacy
-Lead records are stored locally in the browser on the device. This version does not send lead data to AzinGraphic servers and does not include automatic lead harvesting. Search buttons open public search pages; users review and save relevant prospects themselves.
+## Privacy
+Lead records remain in local browser storage on the device. This version does not sync them to a remote database.
 
 ## Ownership and rights
 Copyright © AzinGraphic.com. All material and moral rights, including all intellectual property rights in this application, its source code, design, branding, and related materials, are reserved exclusively to AzinGraphic.com. No license to copy, modify, redistribute, or commercially exploit this application is granted without prior written permission from AzinGraphic.com.
