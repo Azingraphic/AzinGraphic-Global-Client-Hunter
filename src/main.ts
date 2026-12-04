@@ -116,7 +116,8 @@ async function searchYouTube(){
  }catch(e){msg.textContent='خطا: '+(e instanceof Error?e.message:'درخواست ناموفق بود')+'. کلید و محدودیت API را بررسی کن.'}
  finally{btn.disabled=false}
 }
-\nfunction drawList(){
+
+function drawList(){
  const host=document.querySelector<HTMLDivElement>('#list')!;if(!host)return;
  const q=(document.querySelector<HTMLInputElement>('#filter')?.value||'').trim().toLowerCase();
  const st=document.querySelector<HTMLSelectElement>('#status-filter')?.value||'';
