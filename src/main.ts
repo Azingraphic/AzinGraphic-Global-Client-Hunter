@@ -13,6 +13,20 @@ let editingId:string|null=null;
 const app=document.querySelector<HTMLDivElement>('#app')!;
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const safeUrl=(v:string)=>{try{const u=new URL(v);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}};
+function normalizeSource(v:string){
+ const raw=v.trim();if(!raw)return '';
+ try{
+  const u=new URL(raw);u.hash='';u.search='';
+  const host=u.hostname.toLowerCase().replace(/^www\\./,'');
+  if(host==='youtube.com'||host==='m.youtube.com'||host==='youtu.be'){
+   const parts=u.pathname.split('/').filter(Boolean);
+   const id=host==='youtu.be'?parts[0]:(parts[0]==='channel'?parts[1]:parts[0]==='@'?parts[1]:parts[0]);
+   if(id)return 'youtube:'+id.toLowerCase();
+  }
+  return host+u.pathname.replace(/\\/$/,'').toLowerCase();
+ }catch{return raw.toLowerCase().replace(/\\/$/,'')}
+}
+const isDuplicate=(candidate:Lead)=>leads.some(x=>x.id===candidate.id||(candidate.source&&normalizeSource(x.source)===normalizeSource(candidate.source)));
 function persist(){localStorage.setItem(KEY,JSON.stringify(leads));render()}
 function searchLinks(){
  const q=(document.querySelector<HTMLInputElement>('#discovery-query')?.value||'').trim()||'looking for freelance video editor';
@@ -27,7 +41,7 @@ function searchLinks(){
 function render(){
  const followDue=leads.filter(x=>x.followUp&&x.followUp<=new Date().toISOString().slice(0,10)&&x.status!=='مشتری'&&x.status!=='رد شده').length;
  app.innerHTML=`
- <header><div class="brand">AG <span>AZINGRAPHIC</span></div><div class="tag">GLOBAL CLIENT HUNTER · v0.5</div></header>
+ <header><div class="brand">AG <span>AZINGRAPHIC</span></div><div class="tag">GLOBAL CLIENT HUNTER · v0.7</div></header>
  <main>
   <section class="hero"><p class="eyebrow">CLIENT DISCOVERY WORKSPACE</p><h1>فرصت‌های کاری،<br><b>در سراسر جهان</b></h1>
    <p>فرصت‌های تدوین و طراحی را در منابع عمومی جستجو کن، سرنخ‌های مناسب را ثبت کن و پیگیری‌ها را مدیریت کن.</p>
@@ -38,6 +52,7 @@ function render(){
    <p class="hint">با کلید رسمی YouTube Data API، کانال‌ها را بر اساس عبارت و کشور جستجو کن. نتایج را با شاخص تناسب بررسی کن و موارد مناسب را به فهرست سرنخ‌ها اضافه کن. این شاخص فقط برای اولویت‌بندی اولیه است و قصد خرید را اثبات نمی‌کند.</p>
    <div class="discover"><input id="yt-key" type="password" autocomplete="off" placeholder="کلید YouTube Data API v3 (فقط روی همین دستگاه ذخیره می‌شود)"/>
     <input id="discovery-query" placeholder="مثلاً: business podcast, video creator, education channel"/>
+    <div class="quick-search"><button type="button" data-query="looking for freelance video editor">درخواست تدوینگر</button><button type="button" data-query="business podcast weekly episodes">پادکست‌های تجاری</button><button type="button" data-query="education channel online courses">آموزشی‌ها</button><button type="button" data-query="YouTube creator business contact">تولیدکنندگان محتوا</button><button type="button" data-query="video production agency contact">آژانس‌ها</button></div>
     <div class="filter-row"><select id="yt-region"><option value="">همه کشورها</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="DE">Germany</option><option value="NL">Netherlands</option></select><select id="yt-order"><option value="relevance">مرتبط‌ترین</option><option value="date">جدیدترین فعالیت جستجو</option><option value="videoCount">بیشترین ویدئو</option></select></div>
     <button id="yt-search">جستجوی کانال‌ها</button><div id="yt-message" class="hint" role="status"></div><div id="yt-results"></div>
    </div>
@@ -84,6 +99,7 @@ function render(){
  keyInput.value=localStorage.getItem('azin-yt-api-key')||'';
  keyInput.onchange=()=>localStorage.setItem('azin-yt-api-key',keyInput.value.trim());
  document.querySelector<HTMLButtonElement>('#yt-search')!.onclick=()=>searchYouTube();
+ document.querySelectorAll<HTMLButtonElement>('[data-query]').forEach(b=>b.onclick=()=>{q.value=b.dataset.query||'';q.focus()});
  drawList();
 }
 
@@ -124,7 +140,7 @@ async function searchYouTube(){
   const found: YtChannel[]=(cd.items||[]).map(x=>{const item:YtChannel={id:x.id,title:x.snippet.title,description:x.snippet.description||'',customUrl:x.snippet.customUrl,publishedAt:x.snippet.publishedAt,country:x.snippet.country,uploads:Number(x.statistics.videoCount||0),views:x.statistics.viewCount,subs:x.statistics.subscriberCount};const rating=scoreChannel(item);item.score=rating.score;item.signals=rating.signals;return item}).sort((a,b)=>(b.score||0)-(a.score||0));
   msg.textContent=found.length+' کانال دریافت شد؛ مرتب‌سازی بر اساس شاخص تناسب اولیه. این امتیاز پیش‌بینی قطعی مشتری‌بودن نیست.';
   host.innerHTML=found.map(x=>'<article class="lead"><div class="lead-top"><strong>'+esc(x.title)+'</strong><span class="status">'+(x.country?esc(x.country):'کشور نامشخص')+'</span></div><div class="meta">شاخص تناسب: '+(x.score??0)+'/100 · '+esc((x.signals||[]).join('، ')||'نشانه محدود')+'</div><p>'+esc((x.description||'').slice(0,240))+'</p><div class="meta">ویدئوها: '+(x.uploads??'—')+' · بازدید کل: '+(x.views?Number(x.views).toLocaleString('en-US'):'—')+' · مشترکان: '+(x.subs?Number(x.subs).toLocaleString('en-US'):'پنهان')+'</div><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/channel/'+encodeURIComponent(x.id)+'">باز کردن کانال ↗</a><div class="actions"><button data-add-channel="'+esc(x.id)+'">افزودن به سرنخ‌ها</button></div></article>').join('');
-  host.querySelectorAll<HTMLButtonElement>('[data-add-channel]').forEach(b=>b.onclick=()=>{const x=found.find(y=>y.id===b.dataset.addChannel);if(!x)return;if(leads.some(y=>y.source==='https://www.youtube.com/channel/'+x.id)){msg.textContent='این کانال قبلاً ثبت شده است.';return}leads.unshift({id:crypto.randomUUID(),name:x.title,company:x.title,country:x.country||'',email:'',source:'https://www.youtube.com/channel/'+x.id,category:'کانال یوتیوب',platform:'YouTube',status:'جدید',followUp:'',notes:'آمار عمومی کانال — ویدئوها: '+(x.uploads??'نامشخص')+'؛ بازدید کل: '+(x.views||'نامشخص')+'؛ مشترکان: '+(x.subs||'پنهان')+'؛ شاخص تناسب: '+(x.score??0)+'/100؛ نشانه‌ها: '+(x.signals||[]).join('، ')+'؛ توضیحات: '+x.description.slice(0,700),addedAt:new Date().toISOString().slice(0,10)});localStorage.setItem(KEY,JSON.stringify(leads));msg.textContent='کانال به فهرست سرنخ‌ها اضافه شد.';render();}); 
+  host.querySelectorAll<HTMLButtonElement>('[data-add-channel]').forEach(b=>b.onclick=()=>{const x=found.find(y=>y.id===b.dataset.addChannel);if(!x)return;const candidate:Lead={id:crypto.randomUUID(),name:x.title,company:x.title,country:x.country||'',email:'',source:'https://www.youtube.com/channel/'+x.id,category:'کانال یوتیوب',platform:'YouTube',status:'جدید',followUp:'',notes:'آمار عمومی کانال — ویدئوها: '+(x.uploads??'نامشخص')+'؛ بازدید کل: '+(x.views||'نامشخص')+'؛ مشترکان: '+(x.subs||'پنهان')+'؛ شاخص تناسب: '+(x.score??0)+'/100؛ نشانه‌ها: '+(x.signals||[]).join('، ')+'؛ توضیحات: '+x.description.slice(0,700),addedAt:new Date().toISOString().slice(0,10)};if(isDuplicate(candidate)){msg.textContent='این کانال قبلاً ثبت شده است.';return}leads.unshift(candidate);localStorage.setItem(KEY,JSON.stringify(leads));msg.textContent='کانال به فهرست سرنخ‌ها اضافه شد.';render();}); 
  }catch(e){msg.textContent='خطا: '+(e instanceof Error?e.message:'درخواست ناموفق بود')+'. کلید و محدودیت API را بررسی کن.'}
  finally{btn.disabled=false}
 }
