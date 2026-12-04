@@ -1,0 +1,11 @@
+{
+  "name": "AzinGraphic Global Client Hunter",
+  "short_name": "Client Hunter",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": []
+}
