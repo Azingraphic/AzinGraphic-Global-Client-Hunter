@@ -2,6 +2,10 @@
 
 Mobile-first lead discovery and follow-up workspace for video-editing and graphic-design client prospects.
 
+## Version 0.7
+- Reusable one-tap prospect search phrases for editing requests, business podcasts, education channels, creators and agencies
+- More robust duplicate checks using normalized source URLs and YouTube channel identifiers during channel import and backup restore
+
 ## Version 0.6
 - Persian, responsive mobile interface
 - Public web/YouTube search shortcuts with reusable search phrases
